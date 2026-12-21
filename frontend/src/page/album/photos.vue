@@ -19,8 +19,19 @@
 
       <p-photo-clipboard :refresh="refresh" :album="model" :context="contexts.Album"></p-photo-clipboard>
 
+      <p-photo-view-ratio
+        v-if="settings.view === 'ratio'"
+        :context="contexts.Album"
+        :photos="results"
+        :select-mode="selectMode"
+        :filter="filter"
+        :edit-photo="editPhoto"
+        :open-photo="openPhoto"
+        :show-info="settings.info"
+        :is-shared-view="isShared"
+      ></p-photo-view-ratio>
       <p-photo-view-mosaic
-        v-if="settings.view === 'mosaic'"
+        v-else-if="settings.view === 'mosaic'"
         :context="contexts.Album"
         :photos="results"
         :select-mode="selectMode"
@@ -45,6 +56,7 @@
       ></p-photo-view-list>
       <p-photo-view-cards
         v-else
+        :show-info="settings.info"
         :context="contexts.Album"
         :photos="results"
         :select-mode="selectMode"
@@ -70,6 +82,7 @@ import PAlbumToolbar from "component/album/toolbar.vue";
 import PPhotoClipboard from "component/photo/clipboard.vue";
 import PPhotoViewCards from "component/photo/view/cards.vue";
 import PPhotoViewMosaic from "component/photo/view/mosaic.vue";
+import PPhotoViewRatio from "component/photo/view/ratio.vue";
 import PPhotoViewList from "component/photo/view/list.vue";
 import PScroll from "component/scroll.vue";
 import PLoading from "component/loading.vue";
@@ -99,6 +112,7 @@ export default {
     PPhotoClipboard,
     PPhotoViewCards,
     PPhotoViewMosaic,
+    PPhotoViewRatio,
     PPhotoViewList,
     PScroll,
   },
@@ -118,7 +132,7 @@ export default {
     const country = query["country"] ? query["country"] : "";
     const view = this.getViewType();
     const filter = { country: country, camera: camera, q: q };
-    const settings = { view: view };
+    const settings = { view: view, info: (appStorage.getItem("album.photos.info") ?? appStorage.getItem("photos.info")) !== "false" };
     const batchSize = Photo.batchSize();
 
     return {

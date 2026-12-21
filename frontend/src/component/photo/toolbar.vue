@@ -66,7 +66,7 @@
               v-bind="props"
               :title="$gettext('Toggle View')"
               :aria-label="$gettext('Toggle View')"
-              :icon="settings.view === 'cards' ? 'mdi-view-column' : settings.view === 'list' ? 'mdi-view-list' : 'mdi-view-comfy'"
+              :icon="settings.view === 'cards' ? 'mdi-view-column' : settings.view === 'list' ? 'mdi-view-list' : settings.view === 'ratio' ? 'mdi-view-grid' : 'mdi-view-comfy'"
               variant="plain"
               rounded="pill"
               border
@@ -105,8 +105,22 @@
         >
           <v-btn value="cards" icon="mdi-view-column" class="ps-1 action-view-cards" @click="setView('cards')"></v-btn>
           <v-btn v-if="listView" value="list" icon="mdi-view-list" class="action-view-list" @click="setView('list')"></v-btn>
+          <v-btn value="ratio" icon="mdi-view-grid" :title="$gettext('Original Ratio')" class="action-view-ratio" @click="setView('ratio')"></v-btn>
           <v-btn value="mosaic" icon="mdi-view-comfy" class="pe-1 action-view-mosaic" @click="setView('mosaic')"></v-btn>
         </v-btn-toggle>
+
+        <v-btn
+          v-if="settings.view === 'cards' || settings.view === 'ratio'"
+          :title="settings.info ? $gettext('Hide Info') : $gettext('Show Info')"
+          :aria-label="settings.info ? $gettext('Hide Info') : $gettext('Show Info')"
+          :aria-pressed="settings.info"
+          :icon="settings.info ? 'mdi-information-outline' : 'mdi-information-off-outline'"
+          variant="plain"
+          rounded="pill"
+          border
+          class="action-toggle-info ms-1"
+          @click.stop="refresh({ info: !settings.info })"
+        ></v-btn>
 
         <v-btn
           v-if="canDelete && context === contexts.Archive && config.count.archived > 0"
@@ -439,6 +453,7 @@ export default {
       if (this.$config.getSettings()?.search?.listView) {
         views.push({ value: "list", text: this.$gettext("List"), icon: "mdi-view-list" });
       }
+      views.push({ value: "ratio", text: this.$gettext("Original Ratio"), icon: "mdi-view-grid" });
       views.push({ value: "mosaic", text: this.$gettext("Mosaic"), icon: "mdi-view-comfy" });
       return views;
     },

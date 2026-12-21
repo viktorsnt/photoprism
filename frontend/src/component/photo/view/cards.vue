@@ -19,7 +19,7 @@
         </div>
       </v-alert>
     </div>
-    <div v-else class="v-row search-results photo-results cards-view" :class="{ 'select-results': selectMode }">
+    <div v-else class="v-row search-results photo-results cards-view" :class="{ 'select-results': selectMode, 'info-hidden': !showInfo }">
       <div v-for="(m, index) in photos" :key="m.ID" ref="items" :data-index="index" class="v-col-12 v-col-sm-6 v-col-md-4 v-col-lg-3 v-col-xl-2">
         <div v-if="index < firstVisibleElementIndex || index > lastVisibleElementIndex" :data-id="m.ID" :data-uid="m.UID" class="media result placeholder">
           <div class="preview" />
@@ -318,6 +318,11 @@ export default {
       default: "",
     },
     selectMode: Boolean,
+    // showInfo shows the title, details and file name below each picture.
+    showInfo: {
+      type: Boolean,
+      default: true,
+    },
     isSharedView: {
       type: Boolean,
       default: false,
