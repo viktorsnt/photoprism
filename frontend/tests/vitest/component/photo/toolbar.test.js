@@ -284,11 +284,11 @@ describe("component/photo/toolbar", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false } });
       expect(wrapper.findComponent({ name: "VBtnToggle" }).exists()).toBe(false);
       expect(wrapper.find(".action-view").exists()).toBe(true);
-      expect(wrapper.vm.viewOptions.map((item) => item.icon)).toEqual(["mdi-view-column", "mdi-view-list", "mdi-view-comfy"]);
+      expect(wrapper.vm.viewOptions.map((item) => item.icon)).toEqual(["mdi-view-column", "mdi-view-list", "mdi-view-grid", "mdi-view-comfy"]);
     });
     it("omits List from the compact menu when disabled", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false }, searchOverrides: { listView: false } });
-      expect(wrapper.vm.viewOptions.map((item) => item.value)).toEqual(["cards", "mosaic"]);
+      expect(wrapper.vm.viewOptions.map((item) => item.value)).toEqual(["cards", "ratio", "mosaic"]);
     });
     it("retains the view toggle on larger displays", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: false, mdAndUp: true } });
