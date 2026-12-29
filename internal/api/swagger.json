@@ -22,6 +22,12 @@
                 },
                 "root": {
                     "type": "string"
+                },
+                "volumes": {
+                    "items": {
+                        "$ref": "#/definitions/photoprism.Volume"
+                    },
+                    "type": "array"
                 }
             },
             "type": "object"
@@ -4177,6 +4183,17 @@
                 "ResizeCenterCrop",
                 "ResizePad"
             ]
+        },
+        "photoprism.Volume": {
+            "properties": {
+                "connected": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
         },
         "places.Location": {
             "properties": {
@@ -9387,6 +9404,12 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }

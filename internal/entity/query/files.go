@@ -59,6 +59,18 @@ func Files(limit, offset int, dir string, includeMissing bool) (files entity.Fil
 	return files, err
 }
 
+// HasOriginals reports whether the originals folder dir has indexed files that are not flagged as missing.
+func HasOriginals(dir string) (bool, error) {
+	var files entity.Files
+
+	err := Db().Select("id").
+		Where("file_root = ? AND file_missing = FALSE", entity.RootOriginals).
+		Where(clean.SqlPrefixCond(DbDialect(), true, "file_name"), clean.SqlPrefixArgs(dir+"/")...).
+		Limit(1).Find(&files).Error
+
+	return len(files) > 0, err
+}
+
 // FilesByUID finds files for the given UIDs.
 func FilesByUID(u []string, limit int, offset int) (files entity.Files, err error) {
 	// A negative limit omits the LIMIT clause, which only some databases accept

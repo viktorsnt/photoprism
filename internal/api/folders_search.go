@@ -10,17 +10,19 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 // FoldersResponse represents the folders API response.
 type FoldersResponse struct {
-	Root      string          `json:"root,omitempty"`
-	Folders   []entity.Folder `json:"folders"`
-	Files     []entity.File   `json:"files,omitempty"`
-	Recursive bool            `json:"recursive,omitempty"`
-	Cached    bool            `json:"cached,omitempty"`
+	Root      string              `json:"root,omitempty"`
+	Folders   []entity.Folder     `json:"folders"`
+	Volumes   []photoprism.Volume `json:"volumes,omitempty"`
+	Files     []entity.File       `json:"files,omitempty"`
+	Recursive bool                `json:"recursive,omitempty"`
+	Cached    bool                `json:"cached,omitempty"`
 }
 
 // SearchFoldersOriginals returns folders in originals as JSON.
@@ -105,6 +107,15 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 				addFoldersHeaders(c, s, frm, cached)
 				c.JSON(http.StatusOK, cached)
 				return
+			}
+		}
+
+		// List the volumes below the originals folder.
+		if rootName == entity.RootOriginals && path == "" {
+			if volumes, volumesErr := photoprism.Volumes(rootPath); volumesErr != nil {
+				log.Errorf("folder: %s (find volumes)", clean.Error(volumesErr))
+			} else {
+				resp.Volumes = volumes
 			}
 		}
 

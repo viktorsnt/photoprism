@@ -19,9 +19,43 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
+
+func TestSearchFoldersOriginals_Volumes(t *testing.T) {
+	app, router, conf := NewApiTest()
+	require.NoError(t, conf.CreateDirectories())
+	SearchFoldersOriginals(router)
+	SearchFoldersImport(router)
+
+	dir := "volume-" + rnd.Base36(8)
+	folder := entity.NewFolder(entity.RootOriginals, dir, entity.Now())
+	require.NoError(t, folder.Create())
+	photo := entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID)}
+	require.NoError(t, photo.Create())
+	file := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/a.jpg", FileRoot: entity.RootOriginals, FileHash: rnd.GenerateUID('h'), FileType: "jpg"}
+	require.NoError(t, file.Create())
+	t.Cleanup(func() {
+		_, _ = photo.DeletePermanently()
+		entity.UnscopedDb().Delete(&folder)
+	})
+
+	// search returns the volumes in the response to a folder request.
+	search := func(path string) []photoprism.Volume {
+		r := PerformRequest(app, http.MethodGet, "/api/v1/folders/"+path)
+		require.Equal(t, http.StatusOK, r.Code)
+		var resp FoldersResponse
+		require.NoError(t, json.Unmarshal(r.Body.Bytes(), &resp))
+		return resp.Volumes
+	}
+
+	assert.Contains(t, search("originals?recursive=true&uncached=true"), photoprism.Volume{Name: dir})
+	assert.Empty(t, search("originals/"+dir+"?uncached=true"))
+	assert.Empty(t, search("import?uncached=true"))
+}
 
 func TestGetFoldersOriginals(t *testing.T) {
 	t.Run("Flat", func(t *testing.T) {

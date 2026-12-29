@@ -25,7 +25,7 @@
             :loading="loading"
             :disabled="busy || !ready"
             @update:model-value="onChange"
-            @focus="onFocus"
+            @update:menu="onMenu"
           >
           </v-autocomplete>
           <v-progress-linear :model-value="completed" :indeterminate="busy" :height="16" color="selected">
@@ -60,7 +60,7 @@
           <v-btn :disabled="!busy || !ready" variant="flat" color="button" class="action-cancel" @click.stop="cancelIndexing()">
             {{ $gettext(`Cancel`) }}
           </v-btn>
-          <v-btn :disabled="busy || !ready" variant="flat" color="highlight" class="action-index" @click.stop="startIndexing()">
+          <v-btn :disabled="busy || !ready || isDisconnected(settings.index.path)" variant="flat" color="highlight" class="action-index" @click.stop="startIndexing()">
             {{ $gettext(`Start`) }}
             <v-icon end>mdi-update</v-icon>
           </v-btn>
@@ -109,6 +109,7 @@ export default {
       source: null,
       root: root,
       dirs: [root],
+      volumes: [],
       rtl: this.$isRtl,
     };
   },
@@ -130,6 +131,9 @@ export default {
             path: this.settings.index.path,
             name: "/" + this.$util.truncate(this.settings.index.path, 100, "…"),
           });
+
+          // The selected folder may be on a disconnected volume.
+          this.loadDirs();
         }
 
         this.ready = true;
@@ -140,32 +144,54 @@ export default {
         this.settings.save();
       }
     },
-    onFocus() {
-      if (this.dirs.length > 2 || this.loading) {
-        return;
+    // onMenu reloads the folders when the menu opens, so that newly connected volumes are listed.
+    onMenu(open) {
+      if (open) {
+        this.loadDirs();
+      }
+    },
+    // isDisconnected reports whether a path is on a volume that is not connected.
+    isDisconnected(path) {
+      return this.volumes.some((v) => !v.connected && (path === v.name || path.startsWith(v.name + "/")));
+    },
+    // dirItem returns the menu item for a folder, with volumes marked as drives.
+    dirItem(path) {
+      const name = "/" + this.$util.truncate(path, 100, "…");
+
+      if (this.isDisconnected(path)) {
+        return { path, name: `${name} (${this.$gettext("Disconnected")})`, props: { disabled: true, prependIcon: "mdi-harddisk" } };
+      } else if (this.volumes.some((v) => v.name === path)) {
+        return { path, name, props: { prependIcon: "mdi-harddisk" } };
+      }
+
+      return { path, name };
+    },
+    // loadDirs updates the list of folders and volumes.
+    loadDirs() {
+      if (this.loading) {
+        return Promise.resolve();
       }
 
       this.loading = true;
 
-      Folder.findAll(RootOriginals)
+      return Folder.findAllUncached(RootOriginals)
         .then((r) => {
-          const folders = r.models ? r.models : [];
           const currentPath = this.settings.index.path;
-          let found = currentPath === this.root.path;
 
-          this.dirs = [this.root];
+          this.volumes = r.data?.volumes ? r.data.volumes : [];
 
-          for (let i = 0; i < folders.length; i++) {
-            if (currentPath === folders[i].Path) {
-              found = true;
-            }
+          const paths = new Set((r.models ? r.models : []).map((f) => f.Path));
 
-            this.dirs.push({ path: folders[i].Path, name: "/" + this.$util.truncate(folders[i].Path, 100, "…") });
-          }
+          // An unplugged drive may have no folder.
+          this.volumes.forEach((v) => paths.add(v.name));
 
-          if (!found) {
+          if (this.isDisconnected(currentPath)) {
+            paths.add(currentPath);
+          } else if (!paths.has(currentPath)) {
             this.settings.index.path = this.root.path;
           }
+
+          this.dirs = [this.root, ...[...paths].map((path) => this.dirItem(path))];
         })
         .finally(() => (this.loading = false));
     },

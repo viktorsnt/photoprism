@@ -184,6 +184,11 @@ func TestResolveVideo(t *testing.T) {
 		f := &entity.File{PhotoID: 1000000, FileRoot: entity.RootOriginals, FileName: "resolve-video/missing.mp4", FileType: "mp4", FileVideo: true}
 		require.NoError(t, f.Create())
 		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(f) })
+		// The folder holds another file, as an absent or empty one counts as a disconnected volume.
+		dir := filepath.Join(conf.OriginalsPath(), "resolve-video")
+		require.NoError(t, fs.MkdirAll(dir))
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "other.mp4"), []byte("other"), fs.ModeFile))
 		_, _, err := resolveVideo(conf, f, newVideoSource(f), video.Avc, true)
 		assert.ErrorIs(t, err, errVideoUnavailable)
 		missing := &entity.File{}

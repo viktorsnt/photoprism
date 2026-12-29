@@ -12,6 +12,40 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
+func TestHasOriginals(t *testing.T) {
+	// create adds a file row in a folder of its own and returns the folder.
+	create := func(t *testing.T, root string, missing bool) string {
+		t.Helper()
+		dir := "has-originals-" + rnd.Base36(8)
+		photo := entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID)}
+		require.NoError(t, photo.Create())
+		file := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/2020/a.jpg", FileRoot: root, FileHash: rnd.GenerateUID('h'), FileType: "jpg", FileMissing: missing}
+		require.NoError(t, file.Create())
+		t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+		return dir
+	}
+
+	t.Run("Found", func(t *testing.T) {
+		dir := create(t, entity.RootOriginals, false)
+		found, err := HasOriginals(dir)
+		require.NoError(t, err)
+		assert.True(t, found)
+		found, err = HasOriginals(dir[:len(dir)-1])
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+	t.Run("Missing", func(t *testing.T) {
+		found, err := HasOriginals(create(t, entity.RootOriginals, true))
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+	t.Run("Sidecar", func(t *testing.T) {
+		found, err := HasOriginals(create(t, entity.RootSidecar, false))
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+}
+
 func TestFilesByPath(t *testing.T) {
 	t.Run("Holiday", func(t *testing.T) {
 		files, err := FilesByPath(10, 0, entity.RootOriginals, "Holiday", false)

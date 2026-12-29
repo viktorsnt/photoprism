@@ -216,7 +216,7 @@ func ZipCreate(router *gin.RouterGroup) {
 				log.Infof("download: added %s as %s", clean.Log(file.FileName), clean.Log(alias))
 			} else {
 				log.Warnf("download: %s not found", clean.Log(file.FileName))
-				logErr("download", file.Update("FileMissing", true))
+				logErr("download", photoprism.FlagMissing(&file))
 			}
 		}
 

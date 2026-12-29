@@ -119,6 +119,18 @@ func TestStartIndexing(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+	t.Run("FolderNotFound", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+
+		disk.FlushFree()
+		t.Cleanup(disk.FlushFree)
+		config.DisableStorageCheck.Store(false)
+
+		StartIndexing(router)
+		r := PerformRequestWithBody(app, "POST", "/api/v1/index", `{"path":"disconnected/2020"}`)
+
+		assert.Equal(t, http.StatusNotFound, r.Code)
+	})
 	t.Run("RejectsStorageFolder", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 

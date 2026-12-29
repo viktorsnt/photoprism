@@ -1565,6 +1565,13 @@ func TestImport_DestinationFilenameRows(t *testing.T) {
 		assert.ErrorContains(t, destErr, "is already indexed as")
 		assert.Zero(t, lookups)
 	})
+	t.Run("DisconnectedVolume", func(t *testing.T) {
+		// Nothing is restored to the mount point of a disconnected volume.
+		rows := entity.Files{{FileRoot: entity.RootOriginals, FileName: dir + "-gone/absent.jpg"}}
+		dest, destErr := imp.destinationFilename(mf, mf, "", storedResult{rows: rows, queried: true})
+		require.NoError(t, destErr)
+		assert.NotContains(t, dest, dir+"-gone")
+	})
 	t.Run("NoRows", func(t *testing.T) {
 		// Queried without rows means no lookup, while results that were not queried fall back to one.
 		dest, destErr := imp.destinationFilename(mf, mf, "", storedResult{queried: true})

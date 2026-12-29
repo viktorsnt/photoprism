@@ -84,7 +84,7 @@ func resolveVideo(conf *config.Config, f *entity.File, src videoSource, format v
 
 	if mediaErr != nil {
 		// Set missing flag so that the file doesn't show up in search results anymore.
-		logErr("video", f.Update("FileMissing", true))
+		logErr("video", photoprism.FlagMissing(f))
 		log.Errorf("video: file %s is missing", clean.Log(f.FileName))
 		return "", "", errVideoUnavailable
 	}

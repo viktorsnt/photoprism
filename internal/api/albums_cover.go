@@ -125,7 +125,7 @@ func AlbumCover(router *gin.RouterGroup) {
 
 			// Set missing flag so that the file doesn't show up in search results anymore.
 			log.Warnf("%s: %s is missing", albumCover, clean.Log(f.FileName))
-			logErr(albumCover, f.Update("FileMissing", true))
+			logErr(albumCover, photoprism.FlagMissing(&f))
 			return
 		}
 

@@ -181,7 +181,7 @@ func serveInlineFile(c *gin.Context, spec ServableType, f *entity.File) {
 		log.Errorf("files: %s %s is missing", f.Type().String(), clean.Log(f.FileName))
 
 		// Flag as missing so it no longer shows up in search results.
-		logErr("files", f.Update("FileMissing", true))
+		logErr("files", photoprism.FlagMissing(f))
 
 		AbortEntityNotFound(c)
 		return

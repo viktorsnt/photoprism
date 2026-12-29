@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -27,9 +28,9 @@ import (
 //	@Tags		Library
 //	@Accept		json
 //	@Produce	json
-//	@Success	200								{object}	i18n.Response
-//	@Failure	400,401,403,409,413,429,500,507	{object}	i18n.Response
-//	@Param		options							body		form.IndexOptions	true	"index options"
+//	@Success	200									{object}	i18n.Response
+//	@Failure	400,401,403,404,409,413,429,500,507	{object}	i18n.Response
+//	@Param		options								body		form.IndexOptions	true	"index options"
 //	@Router		/api/v1/index [post]
 func StartIndexing(router *gin.RouterGroup) {
 	router.POST("/index", func(c *gin.Context) {
@@ -75,8 +76,16 @@ func StartIndexing(router *gin.RouterGroup) {
 		}
 
 		// Reject index paths that would escape the originals directory.
-		if _, err := photoprism.ResolveIndexPath(conf.OriginalsPath(), frm.Path); err != nil {
+		indexPath, err := photoprism.ResolveIndexPath(conf.OriginalsPath(), frm.Path)
+
+		if err != nil {
 			AbortBadRequest(c)
+			return
+		}
+
+		// Refuse a folder that does not exist, e.g. because its volume was disconnected.
+		if indexPath != filepath.Clean(conf.OriginalsPath()) && !fs.PathExists(indexPath) {
+			AbortEntityNotFound(c)
 			return
 		}
 

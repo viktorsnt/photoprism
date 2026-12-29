@@ -102,7 +102,7 @@ func LabelCover(router *gin.RouterGroup) {
 			c.Data(http.StatusOK, "image/svg+xml", labelIconSvg)
 
 			// Set missing flag so that the file doesn't show up in search results anymore.
-			logErr(labelCover, f.Update("FileMissing", true))
+			logErr(labelCover, photoprism.FlagMissing(f))
 
 			return
 		}

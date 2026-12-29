@@ -122,7 +122,8 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 		if !fileExists {
 			// Do nothing.
-		} else if fs.FileExists(indFileName) {
+		} else if fs.FileExists(indFileName) || VolumeDisconnected(Config().OriginalsPath(), file.FileRoot, file.FileName) {
+			// A copy of a file on a disconnected volume does not replace its index entry.
 			if err = entity.AddDuplicate(m.RootRelName(), m.Root(), m.Hash(), m.FileSize(), m.ModTime().Unix()); err != nil {
 				log.Errorf("index: %s in %s", err, m.RootRelName())
 			}

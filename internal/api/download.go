@@ -112,7 +112,7 @@ func GetDownload(router *gin.RouterGroup) {
 			c.Data(404, "image/svg+xml", brokenIconSvg)
 
 			// Set missing flag so that the file doesn't show up in search results anymore.
-			logErr("download", f.Update("FileMissing", true))
+			logErr("download", photoprism.FlagMissing(f))
 
 			return
 		}

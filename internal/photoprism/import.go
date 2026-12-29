@@ -915,14 +915,14 @@ func (imp *Import) destinationFilename(mainFile, mediaFile *MediaFile, folder st
 			// The recorded name has three states, not two: the file is there and this is a duplicate,
 			// the name is free and the file can be restored to it, or an entry holds the name without
 			// the file being there, which is neither and takes the search below, as does a recorded
-			// name that is not portable.
+			// name that is not portable or on a disconnected volume.
 			if fs.FileExists(existingFilename) {
 				// The index records this hash under that name, which is not the same as the file
 				// still holding it, so the message says what was matched rather than claiming the
 				// two files are identical. storedFileOf is what establishes that, for the caller
 				// that removes its source.
 				return existingFilename, fmt.Errorf("%s is already indexed as %s", clean.Log(filepath.Base(mediaFile.FileName())), clean.Log(f.FileName))
-			} else if !fs.IsSymlink(existingFilename) && clean.UnportablePath(f.FileName) == "" {
+			} else if !fs.IsSymlink(existingFilename) && clean.UnportablePath(f.FileName) == "" && !VolumeDisconnected(imp.originalsPath(), f.FileRoot, f.FileName) {
 				return existingFilename, nil
 			}
 		}

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"runtime/debug"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/dustin/go-humanize/english"
@@ -75,6 +76,23 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 
 	defer mutex.IndexWorker.Stop()
 
+	// Volumes that are not connected, so that each is reported once.
+	disconnected := make(map[string]bool)
+
+	// skipDisconnected reports whether a file that was not found is on a disconnected volume.
+	skipDisconnected := func(fileRoot, fileName string) bool {
+		if !VolumeDisconnected(originalsPath, fileRoot, fileName) {
+			return false
+		}
+
+		if name, _, _ := strings.Cut(fileName, "/"); !disconnected[name] {
+			disconnected[name] = true
+			log.Warnf("purge: skipped %s because it is empty or not connected", clean.Log(name))
+		}
+
+		return true
+	}
+
 	// Count updates.
 	updatedFiles := 0
 	updatedDuplicates := 0
@@ -133,7 +151,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 						log.Infof("purge: found %s", clean.Log(file.FileName))
 					}
 				}
-			} else if !fs.FileExists(fileName) {
+			} else if !fs.FileExists(fileName) && !skipDisconnected(file.FileRoot, file.FileName) {
 				if opt.Dry {
 					purgedFiles[fileName] = true
 
@@ -206,7 +224,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 				continue
 			}
 
-			if !fs.FileExists(fileName) {
+			if !fs.FileExists(fileName) && !skipDisconnected(file.FileRoot, file.FileName) {
 				if opt.Dry {
 					purgedFiles[fileName] = true
 					log.Infof("purge: duplicate %s would be removed from index", clean.Log(file.FileName))

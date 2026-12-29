@@ -229,7 +229,7 @@ func GetThumb(router *gin.RouterGroup) {
 			abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 
 			// Set missing flag so that the file doesn't show up in search results anymore.
-			logErr(logPrefix, f.Update("FileMissing", true))
+			logErr(logPrefix, photoprism.FlagMissing(f))
 
 			if f.AllFilesMissing() {
 				log.Infof("%s: deleting photo, all files missing for %s", logPrefix, clean.Log(f.FileName))
